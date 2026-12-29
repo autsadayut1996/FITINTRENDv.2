@@ -1,5 +1,6 @@
 'use client';
-import { useEffect, useState } from 'react';
+import Image from 'next/image';
+import { useCallback, useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import { useAuth } from '@/contexts/AuthContext';
@@ -61,11 +62,7 @@ export default function TrainerClientsPage() {
     if (!loading && (!user || user.role !== 'trainer')) router.push('/login');
   }, [user, loading, router]);
 
-  useEffect(() => {
-    if (user?.role === 'trainer') fetchLogs();
-  }, [user, selectedClient, filterDate]);
-
-  const fetchLogs = async () => {
+  const fetchLogs = useCallback(async () => {
     setFetching(true);
     const params = new URLSearchParams();
     if (selectedClient) params.set('client_id', selectedClient);
@@ -76,17 +73,23 @@ export default function TrainerClientsPage() {
     setFoodLogs(data.food_logs || []);
     setWorkoutLogs(data.workout_logs || []);
     setFetching(false);
-  };
+  }, [selectedClient, filterDate]);
 
-  if (loading || !user) return <div className="flex items-center justify-center min-h-[60vh] text-green-400 animate-pulse">กำลังโหลด...</div>;
+  useEffect(() => {
+    if (user?.role !== 'trainer') return;
+    const timer = setTimeout(fetchLogs, 150);
+    return () => clearTimeout(timer);
+  }, [user, fetchLogs]);
+
+  if (loading || !user) return <div className="flex items-center justify-center min-h-[60vh] text-lime-800 animate-pulse">กำลังโหลด...</div>;
 
   return (
     <div className="max-w-4xl mx-auto px-4 py-8">
       <div className="flex items-center gap-4 mb-6">
         <Link href="/trainer" className="btn-secondary text-sm py-1.5 px-3">← กลับ</Link>
         <div>
-          <h1 className="text-xl font-bold">📊 ติดตามบันทึกลูกค้า</h1>
-          <p className="text-gray-500 text-sm">ดูบันทึกอาหารและการออกกำลังกายของลูกค้าทุกคน</p>
+          <h1 className="text-xl font-bold">ติดตามบันทึกลูกค้า</h1>
+          <p className="text-gray-600 text-sm">ดูบันทึกอาหารและการออกกำลังกายของลูกค้าทุกคน</p>
         </div>
       </div>
 
@@ -115,7 +118,7 @@ export default function TrainerClientsPage() {
           <div className="flex flex-wrap gap-2">
             {clients.map(c => (
               <Link key={c.id} href={`/trainer/clients/${c.id}/summary`} className="btn-secondary text-sm py-1.5 px-3">
-                📊 {c.name}
+                {c.name}
               </Link>
             ))}
           </div>
@@ -125,37 +128,37 @@ export default function TrainerClientsPage() {
       {/* Summary */}
       <div className="grid grid-cols-3 gap-3 mb-5">
         <div className="card text-center">
-          <div className="text-2xl font-bold text-green-400">{clients.length}</div>
-          <div className="text-xs text-gray-500">ลูกค้าทั้งหมด</div>
+          <div className="text-2xl font-bold text-lime-800">{clients.length}</div>
+          <div className="text-xs text-gray-600">ลูกค้าทั้งหมด</div>
         </div>
         <div className="card text-center">
-          <div className="text-2xl font-bold text-blue-400">{workoutLogs.length}</div>
-          <div className="text-xs text-gray-500">บันทึกออกกำลังกาย</div>
+          <div className="text-2xl font-bold text-blue-700">{workoutLogs.length}</div>
+          <div className="text-xs text-gray-600">บันทึกออกกำลังกาย</div>
         </div>
         <div className="card text-center">
-          <div className="text-2xl font-bold text-orange-400">{foodLogs.length}</div>
-          <div className="text-xs text-gray-500">บันทึกอาหาร</div>
+          <div className="text-2xl font-bold text-orange-700">{foodLogs.length}</div>
+          <div className="text-xs text-gray-600">บันทึกอาหาร</div>
         </div>
       </div>
 
       {/* Tabs */}
-      <div className="flex border border-[#2a2a2a] rounded-lg overflow-hidden mb-5 w-fit">
+      <div className="flex border border-gray-200 rounded-lg overflow-hidden mb-5 w-fit">
         {(['workout', 'food'] as const).map(tab => (
           <button
             key={tab}
             onClick={() => setActiveTab(tab)}
-            className={`px-5 py-2 text-sm font-medium transition-colors ${activeTab === tab ? 'bg-green-600 text-white' : 'text-gray-400 hover:text-white'}`}
+            className={`px-5 py-2 text-sm font-medium transition-colors ${activeTab === tab ? 'bg-lime-300 text-gray-950' : 'text-gray-600 hover:text-gray-900'}`}
           >
-            {tab === 'workout' ? '🏋️ ออกกำลังกาย' : '🍽️ อาหาร'}
+            {tab === 'workout' ? 'ออกกำลังกาย' : 'อาหาร'}
           </button>
         ))}
       </div>
 
       {fetching ? (
-        <div className="text-center py-12 text-gray-500 animate-pulse">กำลังโหลด...</div>
+        <div className="text-center py-12 text-gray-600 animate-pulse">กำลังโหลด...</div>
       ) : activeTab === 'workout' ? (
         workoutLogs.length === 0 ? (
-          <div className="card text-center py-12 text-gray-500">
+          <div className="card text-center py-12 text-gray-600">
             <div className="text-4xl mb-2">🏋️</div>
             <p>ยังไม่มีบันทึกการออกกำลังกาย</p>
           </div>
@@ -165,20 +168,20 @@ export default function TrainerClientsPage() {
               <div key={log.id} className="card">
                 <div className="flex gap-3">
                   {log.image_path && (
-                    <img src={log.image_path} alt="" className="w-20 h-20 rounded-lg object-cover shrink-0" />
+                    <Image width={80} height={80} src={log.image_path} alt="" className="w-20 h-20 rounded-lg object-cover shrink-0" />
                   )}
                   <div className="flex-1 min-w-0">
                     <div className="flex items-center justify-between flex-wrap gap-2">
                       <div>
                         <span className="font-medium text-sm">{log.client_name}</span>
-                        <span className="text-gray-500 text-xs ml-2">— {log.program_name} Day {log.day_number}</span>
+                        <span className="text-gray-600 text-xs ml-2">— {log.program_name} Day {log.day_number}</span>
                       </div>
                       {log.duration_minutes && (
                         <span className="badge badge-green text-xs">{log.duration_minutes} นาที</span>
                       )}
                     </div>
-                    <p className="text-xs text-gray-500 mt-1">📅 {log.workout_date}{log.start_time && log.end_time ? ` · ⏰ ${log.start_time}–${log.end_time}` : ''}</p>
-                    {log.notes && <p className="text-xs text-gray-400 mt-1">{log.notes}</p>}
+                    <p className="text-xs text-gray-600 mt-1">{log.workout_date}{log.start_time && log.end_time ? ` · ⏰ ${log.start_time}–${log.end_time}` : ''}</p>
+                    {log.notes && <p className="text-xs text-gray-600 mt-1">{log.notes}</p>}
                   </div>
                 </div>
                 {log.video_url && (
@@ -190,7 +193,7 @@ export default function TrainerClientsPage() {
         )
       ) : (
         foodLogs.length === 0 ? (
-          <div className="card text-center py-12 text-gray-500">
+          <div className="card text-center py-12 text-gray-600">
             <div className="text-4xl mb-2">🍽️</div>
             <p>ยังไม่มีบันทึกอาหาร</p>
           </div>
@@ -199,9 +202,9 @@ export default function TrainerClientsPage() {
             {foodLogs.map(log => (
               <div key={log.id} className="card flex gap-3">
                 {log.image_path ? (
-                  <img src={log.image_path} alt="" className="w-16 h-16 rounded-lg object-cover shrink-0" />
+                  <Image width={80} height={80} src={log.image_path} alt="" className="w-16 h-16 rounded-lg object-cover shrink-0" />
                 ) : (
-                  <div className="w-16 h-16 bg-[#222] rounded-lg flex items-center justify-center text-2xl shrink-0">🍽️</div>
+                  <div className="w-16 h-16 bg-gray-100 rounded-lg flex items-center justify-center text-2xl shrink-0">🍽️</div>
                 )}
                 <div className="flex-1 min-w-0">
                   <div className="flex items-center justify-between flex-wrap gap-2">
@@ -211,9 +214,9 @@ export default function TrainerClientsPage() {
                       {log.calories && <span className="badge badge-orange text-xs">{log.calories} cal</span>}
                     </div>
                   </div>
-                  <p className="text-sm mt-0.5">{log.food_name || <span className="text-gray-500">ไม่ระบุชื่อ</span>}</p>
-                  <p className="text-xs text-gray-500 mt-0.5">📅 {log.log_date}</p>
-                  {log.notes && <p className="text-xs text-gray-400 mt-0.5">{log.notes}</p>}
+                  <p className="text-sm mt-0.5">{log.food_name || <span className="text-gray-600">ไม่ระบุชื่อ</span>}</p>
+                  <p className="text-xs text-gray-600 mt-0.5">{log.log_date}</p>
+                  {log.notes && <p className="text-xs text-gray-600 mt-0.5">{log.notes}</p>}
                 </div>
               </div>
             ))}

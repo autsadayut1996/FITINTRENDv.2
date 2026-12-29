@@ -20,25 +20,23 @@ const AuthContext = createContext<AuthContextType>({
   user: null, loading: true, logout: async () => {}, refresh: async () => {}
 });
 
+async function currentUser(): Promise<User | null> {
+  try {
+    const response = await fetch('/api/auth/me');
+    return response.ok ? (await response.json()).user : null;
+  } catch {
+    return null;
+  }
+}
+
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<User | null>(null);
   const [loading, setLoading] = useState(true);
   const router = useRouter();
 
   const refresh = async () => {
-    try {
-      const res = await fetch('/api/auth/me');
-      if (res.ok) {
-        const data = await res.json();
-        setUser(data.user);
-      } else {
-        setUser(null);
-      }
-    } catch {
-      setUser(null);
-    } finally {
-      setLoading(false);
-    }
+    setUser(await currentUser());
+    setLoading(false);
   };
 
   const logout = async () => {
@@ -47,7 +45,15 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     router.push('/');
   };
 
-  useEffect(() => { refresh(); }, []);
+  useEffect(() => {
+    let active = true;
+    currentUser().then(account => {
+      if (!active) return;
+      setUser(account);
+      setLoading(false);
+    });
+    return () => { active = false; };
+  }, []);
 
   return <AuthContext.Provider value={{ user, loading, logout, refresh }}>{children}</AuthContext.Provider>;
 }

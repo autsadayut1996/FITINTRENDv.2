@@ -10,6 +10,10 @@ export async function GET(req: NextRequest) {
     return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
   }
 
-  const summary = await computeClientSummary(session.id);
+  const end = req.nextUrl.searchParams.get('end');
+  if (end !== null && (!/^\d{4}-\d{2}-\d{2}$/.test(end) || !Number.isFinite(Date.parse(end)))) {
+    return NextResponse.json({ error: 'Invalid date' }, { status: 400 });
+  }
+  const summary = await computeClientSummary(session.id, end ?? undefined);
   return NextResponse.json({ summary });
 }

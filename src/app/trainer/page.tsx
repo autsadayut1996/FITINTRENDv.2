@@ -1,4 +1,5 @@
 'use client';
+import { ClipboardList, CircleCheck, Users, Dumbbell } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
@@ -34,24 +35,20 @@ export default function TrainerDashboard() {
     if (!loading && (!user || user.role !== 'trainer')) router.push('/login');
   }, [user, loading, router]);
 
+  const [revision, setRevision] = useState(0);
   useEffect(() => {
-    if (user?.role === 'trainer') {
-      fetchPrograms();
-      fetchClients();
-    }
+    if (user?.role !== 'trainer') return;
+    let cancelled = false;
+    fetch('/api/trainer/programs').then(res => res.json()).then(data => {
+      if (!cancelled) setPrograms(data.programs || []);
+    });
+    return () => { cancelled = true; };
+  }, [user, revision]);
+
+  useEffect(() => {
+    if (user?.role !== 'trainer') return;
+    fetch('/api/trainer/clients').then(res => res.json()).then(data => setClients(data.clients || []));
   }, [user]);
-
-  const fetchPrograms = async () => {
-    const res = await fetch('/api/trainer/programs');
-    const data = await res.json();
-    setPrograms(data.programs || []);
-  };
-
-  const fetchClients = async () => {
-    const res = await fetch('/api/trainer/clients');
-    const data = await res.json();
-    setClients(data.clients || []);
-  };
 
   const handleCreate = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -65,7 +62,6 @@ export default function TrainerDashboard() {
       const data = await res.json();
       setShowForm(false);
       setForm({ name: '', description: '', total_days: 30, client_id: '' });
-      fetchPrograms();
       router.push(`/trainer/programs/${data.id}`);
     }
     setSaving(false);
@@ -74,36 +70,36 @@ export default function TrainerDashboard() {
   const handleDelete = async (id: string) => {
     if (!confirm('ลบโปรแกรมนี้?')) return;
     await fetch(`/api/trainer/programs/${id}`, { method: 'DELETE' });
-    fetchPrograms();
+    setRevision(n => n + 1);
   };
 
-  if (loading || !user) return <div className="flex items-center justify-center min-h-[60vh] text-green-400 animate-pulse">กำลังโหลด...</div>;
+  if (loading || !user) return <div className="flex items-center justify-center min-h-[60vh] text-lime-800 animate-pulse">กำลังโหลด...</div>;
 
   return (
     <div className="max-w-5xl mx-auto px-4 py-8">
-      <div className="flex items-center justify-between mb-6">
+      <div className="flex flex-wrap items-center gap-4 justify-between mb-6">
         <div>
           <h1 className="text-2xl font-bold">แดชบอร์ดเทรนเนอร์</h1>
-          <p className="text-gray-500 text-sm mt-0.5">สวัสดี, {user.name}</p>
+          <p className="text-gray-600 text-sm mt-0.5">สวัสดี, {user.name}</p>
         </div>
         <div className="flex gap-2">
-          <Link href="/trainer/clients" className="btn-secondary text-sm">📊 บันทึกลูกค้า</Link>
-          <button onClick={() => setShowForm(true)} className="btn-primary">+ สร้างโปรแกรม</button>
+          <Link href="/trainer/clients" className="btn-secondary text-sm">บันทึกลูกค้า</Link>
+          <button onClick={() => setShowForm(true)} className="btn-primary text-sm">+ สร้างโปรแกรม</button>
         </div>
       </div>
 
       {/* Stats */}
       <div className="grid grid-cols-2 md:grid-cols-4 gap-3 mb-6">
         {[
-          { label: 'โปรแกรมทั้งหมด', value: programs.length, icon: '📋' },
-          { label: 'โปรแกรมที่ใช้งาน', value: programs.filter(p => p.is_active).length, icon: '✅' },
-          { label: 'ลูกค้าทั้งหมด', value: clients.length, icon: '👥' },
-          { label: 'ลูกค้าที่มีโปรแกรม', value: programs.filter(p => p.client_id).length, icon: '🏋️' },
-        ].map(stat => (
+          { label: 'โปรแกรมทั้งหมด', value: programs.length, icon: ClipboardList },
+          { label: 'โปรแกรมที่ใช้งาน', value: programs.filter(p => p.is_active).length, icon: CircleCheck },
+          { label: 'ลูกค้าทั้งหมด', value: clients.length, icon: Users },
+          { label: 'ลูกค้าที่มีโปรแกรม', value: new Set(programs.map(p => p.client_id).filter(Boolean)).size, icon: Dumbbell },
+        ].map((stat, i) => (
           <div key={stat.label} className="card text-center">
-            <div className="text-2xl mb-1">{stat.icon}</div>
-            <div className="text-2xl font-bold text-green-400">{stat.value}</div>
-            <div className="text-xs text-gray-500">{stat.label}</div>
+            <div className={`symbol mx-auto mb-3 ${['mint','sky','peach','lilac'][i]}`}><stat.icon size={19}/></div>
+            <div className="text-3xl font-bold">{stat.value}</div>
+            <div className="text-xs text-gray-600">{stat.label}</div>
           </div>
         ))}
       </div>
@@ -146,7 +142,7 @@ export default function TrainerDashboard() {
       <h2 className="font-semibold text-lg mb-3">โปรแกรมทั้งหมด</h2>
       {programs.length === 0 ? (
         <div className="card text-center py-12">
-          <p className="text-gray-500">ยังไม่มีโปรแกรม กดปุ่ม &quot;สร้างโปรแกรม&quot; เพื่อเริ่มต้น</p>
+          <p className="text-gray-600">ยังไม่มีโปรแกรม กดปุ่ม &quot;สร้างโปรแกรม&quot; เพื่อเริ่มต้น</p>
         </div>
       ) : (
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -155,15 +151,15 @@ export default function TrainerDashboard() {
               <div className="flex items-start justify-between gap-2">
                 <div>
                   <h3 className="font-semibold">{program.name}</h3>
-                  {program.description && <p className="text-gray-500 text-sm mt-0.5">{program.description}</p>}
+                  {program.description && <p className="text-gray-600 text-sm mt-0.5">{program.description}</p>}
                 </div>
                 <span className={`badge ${program.is_active ? 'badge-green' : 'badge-gray'} shrink-0`}>
                   {program.is_active ? 'ใช้งาน' : 'หยุด'}
                 </span>
               </div>
-              <div className="flex gap-3 text-sm text-gray-500">
-                <span>📅 {program.total_days} วัน</span>
-                {program.client_name && <span>👤 {program.client_name}</span>}
+              <div className="flex gap-3 text-sm text-gray-600">
+                <span>{program.total_days} วัน</span>
+                {program.client_name && <span>{program.client_name}</span>}
               </div>
               <div className="flex gap-2 mt-2">
                 <Link href={`/trainer/programs/${program.id}`} className="btn-primary text-sm py-1.5 px-3 flex-1 text-center">จัดการ</Link>

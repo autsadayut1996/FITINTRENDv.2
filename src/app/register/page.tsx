@@ -1,4 +1,5 @@
 'use client';
+import { UserPlus } from 'lucide-react';
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
@@ -18,11 +19,16 @@ export default function RegisterPage() {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(form),
-    });
+    }).catch(() => null);
+    if (!res) {
+      setError('เชื่อมต่อไม่ได้ กรุณาลองอีกครั้ง');
+      setLoading(false);
+      return;
+    }
 
-    const data = await res.json();
+    const data = await res.json().catch(() => ({}));
     if (!res.ok) {
-      setError(data.error || 'สมัครสมาชิกไม่สำเร็จ');
+      setError(data.error === 'Email already registered' ? 'อีเมลนี้ลงทะเบียนแล้ว' : 'สมัครสมาชิกไม่สำเร็จ');
       setLoading(false);
       return;
     }
@@ -31,33 +37,33 @@ export default function RegisterPage() {
   };
 
   return (
-    <div className="flex items-center justify-center min-h-[80vh] px-4">
-      <div className="card w-full max-w-sm">
+    <div className="flex items-center justify-center min-h-[82vh] px-4 py-6">
+      <div className="card auth-card w-full max-w-sm">
         <div className="text-center mb-6">
-          <div className="text-4xl mb-2">🏋️</div>
-          <h1 className="text-xl font-bold">สมัครสมาชิก</h1>
+          <div className="auth-symbol"><UserPlus size={25}/></div>
+          <h1 className="text-2xl font-bold">สมัครสมาชิก</h1>
         </div>
 
-        {error && <div className="bg-red-900/40 text-red-400 text-sm px-3 py-2 rounded-lg mb-4">{error}</div>}
+        {error && <div className="bg-red-50 text-red-700 text-sm px-3 py-2 rounded-lg mb-4">{error}</div>}
 
         <form onSubmit={handleSubmit} className="space-y-4">
           <div>
-            <label className="label">ชื่อ</label>
-            <input className="input" value={form.name} onChange={e => setForm({ ...form, name: e.target.value })} required placeholder="ชื่อ-นามสกุล" />
+            <label htmlFor="name" className="label">ชื่อ</label>
+            <input id="name" className="input" value={form.name} onChange={e => setForm({ ...form, name: e.target.value })} required placeholder="ชื่อ-นามสกุล" />
           </div>
           <div>
-            <label className="label">อีเมล</label>
-            <input type="email" className="input" value={form.email} onChange={e => setForm({ ...form, email: e.target.value })} required placeholder="example@email.com" />
+            <label htmlFor="email" className="label">อีเมล</label>
+            <input id="email" type="email" className="input" value={form.email} onChange={e => setForm({ ...form, email: e.target.value })} required placeholder="example@email.com" />
           </div>
           <div>
-            <label className="label">รหัสผ่าน</label>
-            <input type="password" className="input" value={form.password} onChange={e => setForm({ ...form, password: e.target.value })} required placeholder="อย่างน้อย 6 ตัว" minLength={6} />
+            <label htmlFor="password" className="label">รหัสผ่าน</label>
+            <input id="password" type="password" className="input" value={form.password} onChange={e => setForm({ ...form, password: e.target.value })} required placeholder="อย่างน้อย 6 ตัว" minLength={6} />
           </div>
           <div>
-            <label className="label">ประเภทบัญชี</label>
-            <select className="input" value={form.role} onChange={e => setForm({ ...form, role: e.target.value })}>
-              <option value="client">🏃 ลูกค้า</option>
-              <option value="trainer">🏋️ เทรนเนอร์</option>
+            <label htmlFor="role" className="label">ประเภทบัญชี</label>
+            <select id="role" className="input" value={form.role} onChange={e => setForm({ ...form, role: e.target.value })}>
+              <option value="client">ลูกค้า</option>
+              <option value="trainer">เทรนเนอร์</option>
             </select>
           </div>
           <button type="submit" className="btn-primary w-full" disabled={loading}>
@@ -65,8 +71,8 @@ export default function RegisterPage() {
           </button>
         </form>
 
-        <p className="text-center text-sm text-gray-500 mt-4">
-          มีบัญชีแล้ว? <Link href="/login" className="text-green-400 hover:underline">เข้าสู่ระบบ</Link>
+        <p className="text-center text-sm text-gray-600 mt-4">
+          มีบัญชีแล้ว? <Link href="/login" className="text-lime-800 hover:underline">เข้าสู่ระบบ</Link>
         </p>
       </div>
     </div>

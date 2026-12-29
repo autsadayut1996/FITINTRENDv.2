@@ -77,27 +77,27 @@ export default function ProgramDetailPage({ params }: { params: Promise<{ id: st
     if (!loading && (!user || user.role !== 'trainer')) router.push('/login');
   }, [user, loading, router]);
 
+  const [revision, setRevision] = useState(0);
+  const refreshProgram = () => setRevision(n => n + 1);
   useEffect(() => {
-    if (user?.role === 'trainer') {
-      fetchProgram();
-      fetchClients();
-    }
-  }, [user, id]);
+    if (user?.role !== 'trainer') return;
+    let cancelled = false;
+    fetch(`/api/trainer/programs/${id}`).then(async res => {
+      if (cancelled) return;
+      if (!res.ok) { router.push('/trainer'); return; }
+      const data = await res.json();
+      if (cancelled) return;
+      setProgram(data.program);
+      setDays(data.days);
+      setMealPlans(data.meal_plans);
+    });
+    return () => { cancelled = true; };
+  }, [user, id, router, revision]);
 
-  const fetchProgram = async () => {
-    const res = await fetch(`/api/trainer/programs/${id}`);
-    if (!res.ok) { router.push('/trainer'); return; }
-    const data = await res.json();
-    setProgram(data.program);
-    setDays(data.days);
-    setMealPlans(data.meal_plans);
-  };
-
-  const fetchClients = async () => {
-    const res = await fetch('/api/trainer/clients');
-    const data = await res.json();
-    setClients(data.clients || []);
-  };
+  useEffect(() => {
+    if (user?.role !== 'trainer') return;
+    fetch('/api/trainer/clients').then(res => res.json()).then(data => setClients(data.clients || []));
+  }, [user]);
 
   const addExercise = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -117,7 +117,7 @@ export default function ProgramDetailPage({ params }: { params: Promise<{ id: st
     });
     setExForm({ session: 'morning', name: '', sets: '', reps: '', duration_minutes: '', rest_seconds: '', notes: '' });
     setAddingEx(false);
-    fetchProgram();
+    refreshProgram();
   };
 
   const deleteExercise = async (exercise_id: string) => {
@@ -127,7 +127,7 @@ export default function ProgramDetailPage({ params }: { params: Promise<{ id: st
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ exercise_id }),
     });
-    fetchProgram();
+    refreshProgram();
   };
 
   const addMealPlan = async (e: React.FormEvent) => {
@@ -145,7 +145,7 @@ export default function ProgramDetailPage({ params }: { params: Promise<{ id: st
     });
     setMealForm({ meal_time: 'breakfast', description: '', target_calories: '', notes: '' });
     setAddingMeal(false);
-    fetchProgram();
+    refreshProgram();
   };
 
   const deleteMealPlan = async (meal_plan_id: string) => {
@@ -155,7 +155,7 @@ export default function ProgramDetailPage({ params }: { params: Promise<{ id: st
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ meal_plan_id }),
     });
-    fetchProgram();
+    refreshProgram();
   };
 
   const updateClient = async (client_id: string) => {
@@ -165,16 +165,16 @@ export default function ProgramDetailPage({ params }: { params: Promise<{ id: st
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ name: program.name, description: program.description, client_id: client_id || null, is_active: 1 }),
     });
-    fetchProgram();
+    refreshProgram();
   };
 
   const resetStartDate = async () => {
     if (!confirm('รีเซ็ตวันเริ่มโปรแกรมเป็นวันนี้?')) return;
     await fetch(`/api/trainer/programs/${id}/reset-start-date`, { method: 'POST' });
-    fetchProgram();
+    refreshProgram();
   };
 
-  if (!program) return <div className="flex items-center justify-center min-h-[60vh] text-green-400 animate-pulse">กำลังโหลด...</div>;
+  if (!program) return <div className="flex items-center justify-center min-h-[60vh] text-lime-800 animate-pulse">กำลังโหลด...</div>;
 
   const currentDay = days.find(d => d.day_number === selectedDay);
   const currentDayExercises = currentDay?.exercises || [];
@@ -189,15 +189,15 @@ export default function ProgramDetailPage({ params }: { params: Promise<{ id: st
   return (
     <div className="max-w-6xl mx-auto px-4 py-8">
       {/* Header */}
-      <div className="flex items-start gap-4 mb-6">
+      <div className="flex items-start flex-wrap gap-4 mb-6">
         <Link href="/trainer" className="btn-secondary text-sm py-1.5 px-3 mt-1">← กลับ</Link>
         <div className="flex-1">
           <h1 className="text-2xl font-bold">{program.name}</h1>
-          {program.description && <p className="text-gray-500 text-sm mt-1">{program.description}</p>}
+          {program.description && <p className="text-gray-600 text-sm mt-1">{program.description}</p>}
           <div className="flex items-center gap-3 mt-2 flex-wrap">
-            <span className="text-sm text-gray-400">📅 {program.total_days} วัน</span>
-            <div className="flex items-center gap-2">
-              <span className="text-sm text-gray-400">👤 มอบหมายให้:</span>
+            <span className="text-sm text-gray-600">{program.total_days} วัน</span>
+            <div className="flex items-center flex-wrap gap-2">
+              <span className="text-sm text-gray-600">มอบหมายให้</span>
               <select
                 className="input text-sm py-1 px-2 w-auto"
                 value={program.client_id || ''}
@@ -210,19 +210,19 @@ export default function ProgramDetailPage({ params }: { params: Promise<{ id: st
             {program.current_day && (
               <>
                 <button onClick={() => setSelectedDay(program.current_day!)} className="btn-secondary text-sm py-1 px-2">
-                  📍 วันนี้ (Day {program.current_day})
+                  วันนี้ (วันที่ {program.current_day})
                 </button>
-                <button onClick={resetStartDate} className="btn-secondary text-sm py-1 px-2">🔄 รีเซ็ตวันเริ่ม</button>
+                <button onClick={resetStartDate} className="btn-secondary text-sm py-1 px-2">รีเซ็ตวันเริ่ม</button>
               </>
             )}
           </div>
         </div>
       </div>
 
-      <div className="flex gap-6">
+      <div className="program-layout flex gap-6">
         {/* Day selector */}
         <div className="w-24 shrink-0">
-          <div className="text-xs text-gray-500 mb-2 font-medium uppercase tracking-wide">วัน</div>
+          <div className="text-xs text-gray-600 mb-2 font-medium uppercase tracking-wide">วัน</div>
           <div className="flex flex-col gap-1 max-h-[70vh] overflow-y-auto pr-1">
             {days.map(day => {
               const isToday = program.current_day === day.day_number;
@@ -232,11 +232,11 @@ export default function ProgramDetailPage({ params }: { params: Promise<{ id: st
                   onClick={() => setSelectedDay(day.day_number)}
                   className={`text-sm px-2 py-2 rounded-lg text-left font-medium transition-colors ${
                     selectedDay === day.day_number
-                      ? 'bg-green-600 text-white'
-                      : 'text-gray-400 hover:bg-[#2a2a2a] hover:text-white'
+                      ? 'bg-lime-300 text-gray-950'
+                      : 'text-gray-600 hover:bg-gray-100 hover:text-gray-900'
                   } ${isToday ? 'ring-2 ring-orange-400' : ''}`}
                 >
-                  {isToday && '📍 '}Day {day.day_number}
+                  วันที่ {day.day_number}
                 </button>
               );
             })}
@@ -245,18 +245,18 @@ export default function ProgramDetailPage({ params }: { params: Promise<{ id: st
 
         {/* Day content */}
         <div className="flex-1 min-w-0">
-          <div className="flex items-center gap-3 mb-4">
-            <h2 className="text-lg font-semibold">Day {selectedDay}</h2>
-            <div className="flex border border-[#2a2a2a] rounded-lg overflow-hidden">
+          <div className="flex items-center gap-3 mb-4 flex-wrap">
+            <h2 className="text-lg font-semibold">วันที่ {selectedDay}</h2>
+            <div className="flex border border-gray-200 rounded-lg overflow-hidden">
               {(['exercise', 'diet'] as const).map(tab => (
                 <button
                   key={tab}
                   onClick={() => setActiveTab(tab)}
                   className={`px-4 py-1.5 text-sm font-medium transition-colors ${
-                    activeTab === tab ? 'bg-green-600 text-white' : 'text-gray-400 hover:text-white'
+                    activeTab === tab ? 'bg-lime-300 text-gray-950' : 'text-gray-600 hover:text-gray-900'
                   }`}
                 >
-                  {tab === 'exercise' ? '🏋️ ออกกำลังกาย' : '🍽️ อาหาร'}
+                  {tab === 'exercise' ? 'ออกกำลังกาย' : 'อาหาร'}
                 </button>
               ))}
             </div>
@@ -273,7 +273,7 @@ export default function ProgramDetailPage({ params }: { params: Promise<{ id: st
                     <div className="flex items-center gap-2 mb-2">
                       <span>{sl.icon}</span>
                       <span className="font-medium text-sm">{sl.label}</span>
-                      <span className="text-xs text-gray-500">({exList.length} ท่า)</span>
+                      <span className="text-xs text-gray-600">({exList.length} ท่า)</span>
                     </div>
                     {exList.length === 0 ? (
                       <p className="text-gray-600 text-sm ml-6">ยังไม่มีท่าออกกำลังกาย</p>
@@ -283,7 +283,7 @@ export default function ProgramDetailPage({ params }: { params: Promise<{ id: st
                           <div key={ex.id} className={`card ${sl.css} flex items-start justify-between gap-2 py-2 px-3`}>
                             <div>
                               <span className="font-medium text-sm">{ex.name}</span>
-                              <div className="text-xs text-gray-500 mt-0.5 flex gap-2 flex-wrap">
+                              <div className="text-xs text-gray-600 mt-0.5 flex gap-2 flex-wrap">
                                 {ex.sets && <span>{ex.sets} เซต</span>}
                                 {ex.reps && <span>{ex.reps} ครั้ง</span>}
                                 {ex.duration_minutes && <span>{ex.duration_minutes} นาที</span>}
@@ -291,7 +291,7 @@ export default function ProgramDetailPage({ params }: { params: Promise<{ id: st
                               </div>
                               {ex.notes && <p className="text-xs text-gray-600 mt-0.5">{ex.notes}</p>}
                             </div>
-                            <button onClick={() => deleteExercise(ex.id)} className="text-red-500 text-xs shrink-0 hover:text-red-300">ลบ</button>
+                            <button onClick={() => deleteExercise(ex.id)} className="text-red-700 text-xs shrink-0 hover:text-red-900">ลบ</button>
                           </div>
                         ))}
                       </div>
@@ -370,10 +370,10 @@ export default function ProgramDetailPage({ params }: { params: Promise<{ id: st
                             <div>
                               <span className="text-sm">{meal.description}</span>
                               {meal.target_calories && (
-                                <span className="text-xs text-green-400 ml-2">{meal.target_calories} cal</span>
+                                <span className="text-xs text-lime-800 ml-2">{meal.target_calories} cal</span>
                               )}
                             </div>
-                            <button onClick={() => deleteMealPlan(meal.id)} className="text-red-500 text-xs shrink-0 hover:text-red-300">ลบ</button>
+                            <button onClick={() => deleteMealPlan(meal.id)} className="text-red-700 text-xs shrink-0 hover:text-red-900">ลบ</button>
                           </div>
                         ))}
                       </div>
