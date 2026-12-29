@@ -28,18 +28,18 @@ export default function TrainerClientSummaryPage({ params }: { params: Promise<{
     }
   }, [user, id]);
 
-  if (loading || !user) return <div className="flex items-center justify-center min-h-[60vh] text-green-400 animate-pulse">กำลังโหลด...</div>;
+  if (loading || !user) return <div className="flex items-center justify-center min-h-[60vh] text-lime-800 animate-pulse">กำลังโหลด...</div>;
 
   return (
     <div className="max-w-4xl mx-auto px-4 py-8">
       <div className="flex items-center gap-4 mb-6">
         <Link href="/trainer/clients" className="btn-secondary text-sm py-1.5 px-3">← กลับ</Link>
-        <h1 className="text-xl font-bold">📊 สรุปผลลูกค้า</h1>
+        <h1 className="text-xl font-bold">สถิติของลูกค้า</h1>
       </div>
       {error ? (
-        <div className="card text-center py-12 text-gray-500">{error}</div>
+        <div className="card text-center py-12 text-gray-600">{error}</div>
       ) : !summary ? (
-        <div className="text-center py-12 text-gray-500 animate-pulse">กำลังโหลด...</div>
+        <div className="text-center py-12 text-gray-600 animate-pulse">กำลังโหลด...</div>
       ) : (
         <SummaryView summary={summary} />
       )}

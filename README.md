@@ -1,36 +1,34 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# FitInTrend
 
-## Getting Started
+แอป Next.js สำหรับติดตามการออกกำลังกายและโภชนาการ ใช้ PostgreSQL สำหรับบัญชีและข้อมูลจริง
 
-First, run the development server:
+## เปิดดูหน้าตาใหม่
 
-```bash
+ใช้ Node.js 20.9 ขึ้นไปและ npm โดยรันคำสั่งจากโฟลเดอร์ที่มี package.json
+
+```sh
+npm ci
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+เปิด [หน้าแรก](http://localhost:3000) ในสถานะที่ยังไม่ได้เข้าสู่ระบบ เพื่อลองเลือกวัน สลับกราฟ เพิ่มหรือลบมื้ออาหาร และเปิดโปรแกรมตัวอย่างได้ทันที ข้อมูลตัวอย่างอยู่ในหน่วยความจำของหน้านั้น โหลดใหม่เพื่อเริ่มต้นอีกครั้ง
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+## ใช้บัญชีจริง
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+คัดลอกไฟล์ `.env.example` เป็น `.env.local` และกำหนด `DATABASE_URL` กับ `JWT_SECRET` ที่สุ่มใหม่ก่อนเริ่มเซิร์ฟเวอร์หรือสั่ง build ระบบสร้างตารางอัตโนมัติเมื่อเรียกใช้ฐานข้อมูลครั้งแรก ควรใช้บัญชี PostgreSQL ที่มีสิทธิ์สร้างตารางในฐานข้อมูลของแอป
 
-## Learn More
+- ลูกค้าเปิด `/client` เพื่อดูแดชบอร์ด เพิ่มอาหาร ดูสถิติ และเข้าโปรแกรมที่ได้รับ
+- เทรนเนอร์เปิด `/trainer` เพื่อสร้างโปรแกรม มอบหมายให้ลูกค้า และดูบันทึกการฝึก
+- วิดีโอใช้ Vercel Blob และ `BLOB_READ_WRITE_TOKEN` ส่วนอีเมลแจ้งเตือนใช้ `RESEND_API_KEY`, `REMINDER_FROM_EMAIL` และ `CRON_SECRET` สำหรับงานตามเวลา
 
-To learn more about Next.js, take a look at the following resources:
+วงแหวนนับจำนวนวันที่มีบันทึกการออกกำลังกายในช่วง 7 วันที่เลือก กราฟเปรียบเทียบกับ 7 วันก่อนหน้า แตะแท่งกราฟเพื่อเลือกวัน ค่าเฉลี่ยในกราฟหารด้วย 7 ส่วนค่าเฉลี่ยแคลอรีสะสมในหน้าสถิติคิดจากวันที่มีบันทึกอาหาร ค่าประมาณแคลอรีจากรูปอ้างอิงชื่อไฟล์หรือชื่อเมนู ควรตรวจสอบก่อนบันทึก
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+## ตรวจสอบและรัน production
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+```sh
+npm run lint
+npm run build
+npm start
+```
 
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+ฟอนต์ DM Sans และ Noto Sans Thai มาจาก Fontsource ไอคอนจาก Lucide ที่มาของภาพตัวอย่างอยู่ใน [credits.txt](public/demo/credits.txt)

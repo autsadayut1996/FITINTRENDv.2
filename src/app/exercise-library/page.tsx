@@ -1,5 +1,6 @@
 'use client';
-import { useEffect, useState, useRef } from 'react';
+import Image from 'next/image';
+import { useCallback, useEffect, useState, useRef } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import { upload } from '@vercel/blob/client';
@@ -38,13 +39,7 @@ export default function ExerciseLibraryPage() {
     if (!loading && !user) router.push('/login');
   }, [user, loading, router]);
 
-  useEffect(() => {
-    if (!user) return;
-    const t = setTimeout(fetchItems, 250);
-    return () => clearTimeout(t);
-  }, [user, query, category]);
-
-  const fetchItems = async () => {
+  const fetchItems = useCallback(async () => {
     setFetching(true);
     const params = new URLSearchParams();
     if (query) params.set('q', query);
@@ -53,7 +48,13 @@ export default function ExerciseLibraryPage() {
     const data = await res.json();
     setItems(data.items || []);
     setFetching(false);
-  };
+  }, [query, category]);
+
+  useEffect(() => {
+    if (!user) return;
+    const t = setTimeout(fetchItems, 250);
+    return () => clearTimeout(t);
+  }, [user, fetchItems]);
 
   const handleImage = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
@@ -110,15 +111,15 @@ export default function ExerciseLibraryPage() {
     fetchItems();
   };
 
-  if (loading || !user) return <div className="flex items-center justify-center min-h-[60vh] text-green-400 animate-pulse">กำลังโหลด...</div>;
+  if (loading || !user) return <div className="flex items-center justify-center min-h-[60vh] text-lime-800 animate-pulse">กำลังโหลด...</div>;
 
   return (
     <div className="max-w-4xl mx-auto px-4 py-8">
       <div className="flex items-center gap-4 mb-6">
         <Link href={user.role === 'trainer' ? '/trainer' : '/client'} className="btn-secondary text-sm py-1.5 px-3">← กลับ</Link>
         <div>
-          <h1 className="text-xl font-bold">📚 คลังท่าออกกำลังกาย</h1>
-          <p className="text-gray-500 text-sm">ท่ามาตรฐานพร้อมขั้นตอนที่ถูกต้อง และท่าที่เทรนเนอร์เพิ่มเอง</p>
+          <h1 className="text-xl font-bold">คลังท่าออกกำลังกาย</h1>
+          <p className="text-gray-600 text-sm">ท่ามาตรฐานพร้อมขั้นตอนที่ถูกต้อง และท่าที่เทรนเนอร์เพิ่มเอง</p>
         </div>
       </div>
 
@@ -133,7 +134,7 @@ export default function ExerciseLibraryPage() {
         <div className="flex flex-wrap gap-2">
           <button
             onClick={() => setCategory('')}
-            className={`text-xs px-3 py-1.5 rounded-full font-medium ${category === '' ? 'bg-green-600 text-white' : 'bg-[#2a2a2a] text-gray-400'}`}
+            className={`text-xs px-3 py-1.5 rounded-full font-medium ${category === '' ? 'bg-lime-300 text-gray-950' : 'bg-gray-100 text-gray-600'}`}
           >
             ทั้งหมด
           </button>
@@ -141,7 +142,7 @@ export default function ExerciseLibraryPage() {
             <button
               key={c}
               onClick={() => setCategory(c)}
-              className={`text-xs px-3 py-1.5 rounded-full font-medium ${category === c ? 'bg-green-600 text-white' : 'bg-[#2a2a2a] text-gray-400'}`}
+              className={`text-xs px-3 py-1.5 rounded-full font-medium ${category === c ? 'bg-lime-300 text-gray-950' : 'bg-gray-100 text-gray-600'}`}
             >
               {c}
             </button>
@@ -192,15 +193,15 @@ export default function ExerciseLibraryPage() {
               </div>
               <div>
                 <label className="label">รูปภาพประกอบ</label>
-                <div onClick={() => imageInputRef.current?.click()} className="border-2 border-dashed border-[#333] rounded-xl p-3 text-center cursor-pointer hover:border-green-500">
-                  <p className="text-sm text-gray-400">{uploadingImage ? 'กำลังอัปโหลด...' : form.image_path ? '✅ อัปโหลดแล้ว' : 'กดเพื่อเลือกรูป'}</p>
+                <div onClick={() => imageInputRef.current?.click()} className="border-2 border-dashed border-gray-300 rounded-xl p-3 text-center cursor-pointer hover:border-lime-500">
+                  <p className="text-sm text-gray-600">{uploadingImage ? 'กำลังอัปโหลด...' : form.image_path ? '✅ อัปโหลดแล้ว' : 'กดเพื่อเลือกรูป'}</p>
                 </div>
                 <input ref={imageInputRef} type="file" accept="image/*" className="hidden" onChange={handleImage} />
               </div>
               <div>
                 <label className="label">วิดีโอสาธิต (ไม่เกิน 200MB)</label>
-                <div onClick={() => videoInputRef.current?.click()} className="border-2 border-dashed border-[#333] rounded-xl p-3 text-center cursor-pointer hover:border-green-500">
-                  <p className="text-sm text-gray-400">{uploadingVideo ? 'กำลังอัปโหลดวิดีโอ...' : form.video_url ? '✅ อัปโหลดแล้ว' : 'กดเพื่อเลือกวิดีโอ'}</p>
+                <div onClick={() => videoInputRef.current?.click()} className="border-2 border-dashed border-gray-300 rounded-xl p-3 text-center cursor-pointer hover:border-lime-500">
+                  <p className="text-sm text-gray-600">{uploadingVideo ? 'กำลังอัปโหลดวิดีโอ...' : form.video_url ? '✅ อัปโหลดแล้ว' : 'กดเพื่อเลือกวิดีโอ'}</p>
                 </div>
                 <input ref={videoInputRef} type="file" accept="video/mp4,video/webm,video/quicktime" className="hidden" onChange={handleVideo} />
               </div>
@@ -214,9 +215,9 @@ export default function ExerciseLibraryPage() {
       )}
 
       {fetching ? (
-        <div className="text-center py-12 text-gray-500 animate-pulse">กำลังโหลด...</div>
+        <div className="text-center py-12 text-gray-600 animate-pulse">กำลังโหลด...</div>
       ) : items.length === 0 ? (
-        <div className="card text-center py-12 text-gray-500">ไม่พบท่าออกกำลังกาย</div>
+        <div className="card text-center py-12 text-gray-600">ไม่พบท่าออกกำลังกาย</div>
       ) : (
         <div className="space-y-3">
           {items.map((item) => {
@@ -225,9 +226,9 @@ export default function ExerciseLibraryPage() {
               <div key={item.id} className="card">
                 <div className="flex gap-3 items-start cursor-pointer" onClick={() => setExpandedId(expanded ? null : item.id)}>
                   {item.image_path ? (
-                    <img src={item.image_path} alt="" className="w-14 h-14 rounded-lg object-cover shrink-0" />
+                    <Image width={80} height={80} src={item.image_path} alt="" className="w-14 h-14 rounded-lg object-cover shrink-0" />
                   ) : (
-                    <div className="w-14 h-14 bg-[#222] rounded-lg flex items-center justify-center text-2xl shrink-0">{item.icon || '🏋️'}</div>
+                    <div className="w-14 h-14 bg-gray-100 rounded-lg flex items-center justify-center text-2xl shrink-0">{item.icon || '🏋️'}</div>
                   )}
                   <div className="flex-1 min-w-0">
                     <div className="flex items-center gap-2 flex-wrap">
@@ -236,26 +237,26 @@ export default function ExerciseLibraryPage() {
                         {item.source === 'builtin' ? 'มาตรฐาน' : 'กำหนดเอง'}
                       </span>
                     </div>
-                    {item.name_en && <p className="text-xs text-gray-500">{item.name_en}</p>}
+                    {item.name_en && <p className="text-xs text-gray-600">{item.name_en}</p>}
                     <div className="flex gap-2 mt-1 flex-wrap">
                       <span className="badge badge-gray text-xs">{item.category}</span>
                       {item.difficulty && <span className="badge badge-orange text-xs">{item.difficulty}</span>}
                       {item.equipment && <span className="badge badge-gray text-xs">{item.equipment}</span>}
                     </div>
                   </div>
-                  <span className="text-gray-500 text-xs shrink-0">{expanded ? 'ย่อ ▲' : 'ดูวิธีทำ ▼'}</span>
+                  <span className="text-gray-600 text-xs shrink-0">{expanded ? 'ย่อ ▲' : 'ดูวิธีทำ ▼'}</span>
                 </div>
 
                 {expanded && (
-                  <div className="mt-3 pt-3 border-t border-[#2a2a2a]">
-                    <ol className="list-decimal list-inside space-y-1 text-sm text-gray-300">
+                  <div className="mt-3 pt-3 border-t border-gray-200">
+                    <ol className="list-decimal list-inside space-y-1 text-sm text-gray-700">
                       {item.instructions.map((step, i) => <li key={i}>{step}</li>)}
                     </ol>
                     {item.video_url && (
                       <video src={item.video_url} controls className="w-full rounded-lg mt-3 max-h-64" />
                     )}
                     {item.source === 'custom' && item.created_by === user.id && (
-                      <button onClick={() => deleteItem(item.id)} className="text-red-500 text-xs mt-3 hover:text-red-300">ลบท่านี้</button>
+                      <button onClick={() => deleteItem(item.id)} className="text-red-700 text-xs mt-3 hover:text-red-900">ลบท่านี้</button>
                     )}
                   </div>
                 )}

@@ -1,4 +1,5 @@
 'use client';
+import { LogIn } from 'lucide-react';
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
@@ -21,11 +22,16 @@ export default function LoginPage() {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ email, password }),
-    });
+    }).catch(() => null);
+    if (!res) {
+      setError('เชื่อมต่อไม่ได้ กรุณาลองอีกครั้ง');
+      setLoading(false);
+      return;
+    }
 
-    const data = await res.json();
+    const data = await res.json().catch(() => ({}));
     if (!res.ok) {
-      setError(data.error || 'เข้าสู่ระบบไม่สำเร็จ');
+      setError(data.error === 'Invalid credentials' ? 'อีเมลหรือรหัสผ่านไม่ถูกต้อง' : 'เข้าสู่ระบบไม่สำเร็จ');
       setLoading(false);
       return;
     }
@@ -35,31 +41,31 @@ export default function LoginPage() {
   };
 
   return (
-    <div className="flex items-center justify-center min-h-[80vh] px-4">
-      <div className="card w-full max-w-sm">
+    <div className="flex items-center justify-center min-h-[82vh] px-4 py-6">
+      <div className="card auth-card w-full max-w-sm">
         <div className="text-center mb-6">
-          <div className="text-4xl mb-2">💪</div>
-          <h1 className="text-xl font-bold">เข้าสู่ระบบ</h1>
+          <div className="auth-symbol"><LogIn size={25}/></div>
+          <h1 className="text-2xl font-bold">เข้าสู่ระบบ</h1>
         </div>
 
-        {error && <div className="bg-red-900/40 text-red-400 text-sm px-3 py-2 rounded-lg mb-4">{error}</div>}
+        {error && <div className="bg-red-50 text-red-700 text-sm px-3 py-2 rounded-lg mb-4">{error}</div>}
 
         <form onSubmit={handleSubmit} className="space-y-4">
           <div>
-            <label className="label">อีเมล</label>
-            <input type="email" className="input" value={email} onChange={e => setEmail(e.target.value)} required placeholder="example@email.com" />
+            <label htmlFor="email" className="label">อีเมล</label>
+            <input id="email" type="email" className="input" value={email} onChange={e => setEmail(e.target.value)} required placeholder="example@email.com" />
           </div>
           <div>
-            <label className="label">รหัสผ่าน</label>
-            <input type="password" className="input" value={password} onChange={e => setPassword(e.target.value)} required placeholder="••••••••" />
+            <label htmlFor="password" className="label">รหัสผ่าน</label>
+            <input id="password" type="password" className="input" value={password} onChange={e => setPassword(e.target.value)} required placeholder="••••••••" />
           </div>
           <button type="submit" className="btn-primary w-full" disabled={loading}>
             {loading ? 'กำลังเข้าสู่ระบบ...' : 'เข้าสู่ระบบ'}
           </button>
         </form>
 
-        <p className="text-center text-sm text-gray-500 mt-4">
-          ยังไม่มีบัญชี? <Link href="/register" className="text-green-400 hover:underline">สมัครสมาชิก</Link>
+        <p className="text-center text-sm text-gray-600 mt-4">
+          ยังไม่มีบัญชี? <Link href="/register" className="text-lime-800 hover:underline">สมัครสมาชิก</Link>
         </p>
       </div>
     </div>

@@ -1,18 +1,25 @@
 import { pool } from './db';
 import { todayStr } from './program';
 
+export interface ActivityDay {
+  date: string;
+  minutes: number;
+  workouts: number;
+  calories: number;
+}
+
 export interface ClientSummary {
   total_workouts: number;
   total_minutes: number;
   programs_count: number;
   current_streak: number;
   longest_streak: number;
-  last_14_days: { date: string; minutes: number }[];
+  last_14_days: ActivityDay[];
   total_food_logs: number;
   avg_daily_calories: number;
 }
 
-export async function computeClientSummary(clientId: string): Promise<ClientSummary> {
+export async function computeClientSummary(clientId: string, endDate = todayStr()): Promise<ClientSummary> {
   const { rows: workoutLogs } = await pool.query<{ workout_date: string; duration_minutes: number | null }>(
     'SELECT workout_date, duration_minutes FROM workout_logs WHERE client_id = $1',
     [clientId]
@@ -57,22 +64,27 @@ export async function computeClientSummary(clientId: string): Promise<ClientSumm
     }
   }
 
-  const minutesByDate: Record<string, number> = {};
-  for (const w of workoutLogs) {
-    minutesByDate[w.workout_date] = (minutesByDate[w.workout_date] || 0) + (w.duration_minutes || 0);
-  }
-  const last_14_days: { date: string; minutes: number }[] = [];
-  const today = new Date(todayStr());
+  const days = new Map<string, ActivityDay>();
+  const end = new Date(endDate);
   for (let i = 13; i >= 0; i--) {
-    const d = new Date(today);
-    d.setDate(d.getDate() - i);
-    const ds = d.toISOString().split('T')[0];
-    last_14_days.push({ date: ds, minutes: minutesByDate[ds] || 0 });
+    const d = new Date(end);
+    d.setUTCDate(d.getUTCDate() - i);
+    const date = d.toISOString().slice(0, 10);
+    days.set(date, { date, minutes: 0, workouts: 0, calories: 0 });
+  }
+  for (const w of workoutLogs) {
+    const day = days.get(w.workout_date);
+    if (day) {
+      day.minutes += w.duration_minutes || 0;
+      day.workouts++;
+    }
   }
 
   const total_food_logs = foodLogs.length;
   const caloriesByDate: Record<string, number> = {};
   for (const f of foodLogs) {
+    const day = days.get(f.log_date);
+    if (day) day.calories += f.calories || 0;
     caloriesByDate[f.log_date] = (caloriesByDate[f.log_date] || 0) + (f.calories || 0);
   }
   const foodDateCount = Object.keys(caloriesByDate).length;
@@ -87,7 +99,7 @@ export async function computeClientSummary(clientId: string): Promise<ClientSumm
     programs_count: programRows[0]?.count || 0,
     current_streak,
     longest_streak,
-    last_14_days,
+    last_14_days: Array.from(days.values()),
     total_food_logs,
     avg_daily_calories,
   };
