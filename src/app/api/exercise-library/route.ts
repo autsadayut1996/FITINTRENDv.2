@@ -22,9 +22,11 @@ export async function GET(req: NextRequest) {
     equipment: b.equipment,
     difficulty: b.difficulty,
     instructions: b.instructions,
-    image_path: null,
+    image_path: b.image_path,
     video_url: null,
-    icon: b.icon,
+    gif_path: b.gif_path,
+    muscles: b.muscles,
+    tip: b.tip,
     source: 'builtin',
   }));
 

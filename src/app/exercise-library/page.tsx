@@ -7,7 +7,7 @@ import { upload } from '@vercel/blob/client';
 import { useAuth } from '@/contexts/AuthContext';
 import type { ExerciseLibraryItem } from '@/types';
 
-const CATEGORIES = ['อก', 'หลัง', 'ขา', 'แกนกลาง', 'คาร์ดิโอ', 'ไหล่-แขน'];
+const CATEGORIES = ['อก', 'หลัง', 'ขา', 'แกนกลาง', 'คาร์ดิโอ', 'ไหล่-แขน', 'เคลื่อนไหว'];
 const MAX_VIDEO_BYTES = 200 * 1024 * 1024;
 
 export default function ExerciseLibraryPage() {
@@ -249,9 +249,19 @@ export default function ExerciseLibraryPage() {
 
                 {expanded && (
                   <div className="mt-3 pt-3 border-t border-gray-200">
+                    {item.gif_path && (
+                      // eslint-disable-next-line @next/next/no-img-element
+                      <img src={item.gif_path} alt="" className="w-full rounded-lg mb-3 max-h-64 object-contain bg-gray-50" />
+                    )}
+                    {item.muscles && item.muscles.length > 0 && (
+                      <div className="flex gap-1.5 flex-wrap mb-2">
+                        {item.muscles.map((m) => <span key={m} className="badge badge-blue text-xs">{m}</span>)}
+                      </div>
+                    )}
                     <ol className="list-decimal list-inside space-y-1 text-sm text-gray-700">
                       {item.instructions.map((step, i) => <li key={i}>{step}</li>)}
                     </ol>
+                    {item.tip && <p className="text-xs text-gray-600 mt-2">💡 {item.tip}</p>}
                     {item.video_url && (
                       <video src={item.video_url} controls className="w-full rounded-lg mt-3 max-h-64" />
                     )}

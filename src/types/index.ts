@@ -83,6 +83,9 @@ export interface ExerciseLibraryItem {
   instructions: string[];
   image_path: string | null;
   video_url: string | null;
+  gif_path?: string | null;
+  muscles?: string[];
+  tip?: string | null;
   icon?: string;
   source: 'builtin' | 'custom';
   created_by?: string | null;
